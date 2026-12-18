@@ -1,24 +1,31 @@
 import assert from 'node:assert/strict';
+import express from 'express';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
-const testDbUrl = process.env['TEST_DATABASE_URL']?.trim() || process.env['DATABASE_URL']?.trim();
-if (!testDbUrl) {
-  console.log('SKIPPED: Set TEST_DATABASE_URL (or DATABASE_URL) pointing to a clean PostgreSQL database to run E2E tests.');
-  process.exit(0);
-}
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pos-galaxy-test-'));
+process.env['POS_DATA_DIR'] = tempDir;
 
-process.env['DATABASE_URL'] = testDbUrl;
-process.env['ALLOW_FIRST_RUN_BOOTSTRAP'] = 'true';
-delete process.env['ADMIN1_EMAIL'];
-delete process.env['ADMIN1_PASSWORD'];
-delete process.env['ADMIN2_EMAIL'];
-delete process.env['ADMIN2_PASSWORD'];
+const { initSchema, db, syncAdminsFromEnv } = await import('../server/db.ts');
+const { hashPassword, verifyPassword, SESSION_TTL_MS } = await import('../server/auth.ts');
+const { authRouter } = await import('../server/routes/authRoutes.ts');
+const { inventoryRouter } = await import('../server/routes/inventoryRoutes.ts');
+const { posRouter } = await import('../server/routes/posRoutes.ts');
+const { financeRouter } = await import('../server/routes/financeRoutes.ts');
+const { adminRouter } = await import('../server/routes/adminRoutes.ts');
+const { waiterRouter } = await import('../server/routes/waiterRoutes.ts');
 
-const { closePool, initSchema } = await import('../server/db.ts');
-const { createApiApp } = await import('../server/app.ts');
+initSchema();
 
-await initSchema();
-
-const app = createApiApp();
+const app = express();
+app.use(express.json());
+app.use('/api/auth', authRouter);
+app.use('/api/inventory', inventoryRouter);
+app.use('/api/pos', posRouter);
+app.use('/api/finance', financeRouter);
+app.use('/api/admin', adminRouter);
+app.use('/api/waiters', waiterRouter);
 
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>((resolve) => server.once('listening', resolve));
@@ -33,14 +40,47 @@ async function reqJson<T>(url: string, opts: RequestInit = {}): Promise<{ status
 }
 
 try {
-  // 1. Bootstrap Admin 1, Admin 2, and Cashier
+  // 1. First-time setup security: /api/auth/bootstrap must be disabled by default even on an empty DB
+  delete process.env['ALLOW_FIRST_RUN_BOOTSTRAP'];
+  delete process.env['BOOTSTRAP_TOKEN'];
+  delete process.env['ADMIN1_PASSWORD'];
+  delete process.env['ADMIN2_PASSWORD'];
+
+  const lockedBoot = await reqJson('/api/auth/bootstrap', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      admin1: { fullName: 'Blocked', username: 'blocked1', password: 'PasswordA1!' },
+      admin2: { fullName: 'Blocked', username: 'blocked2', password: 'PasswordA2!' },
+    }),
+  });
+  assert.equal(lockedBoot.status, 403);
+
+  // Wrong bootstrap token is rejected
+  process.env['BOOTSTRAP_TOKEN'] = 'test-bootstrap-secret-token-value';
+  const badTokenBoot = await reqJson('/api/auth/bootstrap', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Bootstrap-Token': 'wrong-token' },
+    body: JSON.stringify({
+      admin1: { fullName: 'Blocked', username: 'blocked1', password: 'PasswordA1!' },
+      admin2: { fullName: 'Blocked', username: 'blocked2', password: 'PasswordA2!' },
+    }),
+  });
+  assert.equal(badTokenBoot.status, 403);
+
+  // Bootstrap Admin 1, Admin 2, and Cashier with valid bootstrap token
+  const bootStart = Date.now();
   const boot = await reqJson<{
     token: string;
+    expiresAt: number;
     deviceToken: string;
     user: { id: number; roleCode: string };
   }>('/api/auth/bootstrap', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Bootstrap-Token': 'test-bootstrap-secret-token-value',
+    },
     body: JSON.stringify({
       businessName: 'Galaxy Test Lounge',
       admin1: { fullName: 'Admin One', username: 'admin1', password: 'PasswordA1!' },
@@ -52,13 +92,20 @@ try {
   });
   assert.equal(boot.status, 201);
   assert.equal(boot.data.user.roleCode, 'ADMIN_1');
+  // Session TTL must be 3 hours
+  assert.equal(SESSION_TTL_MS, 1000 * 60 * 60 * 3);
+  const ttlDelta = boot.data.expiresAt - bootStart;
+  assert(ttlDelta > SESSION_TTL_MS - 10_000 && ttlDelta <= SESSION_TTL_MS + 10_000, `Unexpected TTL delta: ${ttlDelta}`);
   const admin1Token = boot.data.token;
   const approvedDeviceToken = boot.data.deviceToken;
 
-  // Second bootstrap must fail with 409
+  // Second bootstrap must fail with 409 even with valid token
   const bootAgain = await reqJson('/api/auth/bootstrap', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Bootstrap-Token': 'test-bootstrap-secret-token-value',
+    },
     body: JSON.stringify({
       admin1: { username: 'x', password: 'Password1!' },
       admin2: { username: 'y', password: 'Password2!' },
@@ -684,11 +731,7 @@ try {
     body: JSON.stringify({ dataUrl: tinyPngBase64 }),
   });
   assert.equal(imgUpload.status, 201);
-  assert(
-    imgUpload.data.imageUrl.startsWith('data:image/png;base64,') ||
-      imgUpload.data.imageUrl.startsWith('https://') ||
-      imgUpload.data.imageUrl.startsWith('http://')
-  );
+  assert(imgUpload.data.imageUrl.startsWith('/api/uploads/products/'));
 
   const newDrinkWithImg = await reqJson<{ product: { id: number; image_url: string } }>('/api/inventory/products', {
     method: 'POST',
@@ -1298,8 +1341,54 @@ try {
   ).data.products.find((p) => p.id === heineken.id)!.unit_quantity;
   assert.equal(heinekenAfterReverse, heinekenBeforeReturn);
 
-  console.log('ALL GALAXY INN POSTGRESQL E2E TESTS PASSED');
+  // 12. Security Hardening: Env-based Admin Credential Sync & Session Revocation
+  process.env['ADMIN1_EMAIL'] = 'admin1-rotated@example.com';
+  process.env['ADMIN1_PASSWORD'] = 'RotatedPasswordA1!';
+  process.env['ADMIN2_EMAIL'] = 'admin2@example.com';
+  process.env['ADMIN2_PASSWORD'] = 'PasswordA2!';
+  syncAdminsFromEnv(hashPassword, verifyPassword);
+
+  // Bootstrap must also stay blocked (403) when env admin passwords are set
+  const bootBlockedByEnv = await reqJson('/api/auth/bootstrap', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Bootstrap-Token': 'test-bootstrap-secret-token-value',
+    },
+    body: JSON.stringify({
+      admin1: { username: 'x', password: 'Password1!' },
+      admin2: { username: 'y', password: 'Password2!' },
+    }),
+  });
+  assert.equal(bootBlockedByEnv.status, 403);
+
+  // Old Admin 1 token must be revoked because password_version incremented
+  const revokedRes = await reqJson('/api/auth/me', {
+    headers: { Authorization: `Bearer ${admin1Token}` },
+  });
+  assert.equal(revokedRes.status, 401);
+
+  // Old Admin 1 password must fail
+  const oldPassRes = await reqJson('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin1-rotated@example.com', password: 'PasswordA1!' }),
+  });
+  assert.equal(oldPassRes.status, 401);
+
+  // Rotated Admin 1 email & password must succeed
+  const newPassRes = await reqJson<{ token: string; user: { roleCode: string; email: string } }>('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin1-rotated@example.com', password: 'RotatedPasswordA1!' }),
+  });
+  assert.equal(newPassRes.status, 200);
+  assert.equal(newPassRes.data.user.roleCode, 'ADMIN_1');
+  assert.equal(newPassRes.data.user.email, 'admin1-rotated@example.com');
+
+  console.log('ALL POS-GALAXY E2E TESTS PASSED');
 } finally {
   server.close();
-  await closePool();
+  db.close();
+  fs.rmSync(tempDir, { recursive: true, force: true });
 }

@@ -15,8 +15,8 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'GALAXY INN POS',
-          short_name: 'GALAXY INN',
+          name: 'POS-GALAXY Spirits & Lounge POS',
+          short_name: 'POS-GALAXY',
           description: 'Multi-administrator liquor Point of Sale, bottle & shot inventory tracking, and financial management.',
           theme_color: '#0F172A',
           background_color: '#F6F7F9',

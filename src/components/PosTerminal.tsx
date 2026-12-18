@@ -1021,7 +1021,7 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
               <div>
                 <p className="text-xs font-semibold text-teal-700">Sale Completed</p>
                 <h3 className="mt-0.5 text-lg font-bold text-slate-900">
-                  {settings?.business_name || 'GALAXY INN'}
+                  {settings?.business_name || 'POS-GALAXY'}
                 </h3>
                 <p className="font-mono-num text-xs text-slate-500">
                   {receiptSale.receipt_number} · {formatDateTime(receiptSale.created_at)}

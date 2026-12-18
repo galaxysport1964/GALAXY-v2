@@ -630,7 +630,7 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
         <div className="max-w-2xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex items-center gap-2">
             <Upload className="h-4 w-4 text-teal-700" />
-            <h2 className="text-sm font-bold text-slate-900">Import Historical GALAXY INN Records</h2>
+            <h2 className="text-sm font-bold text-slate-900">Import Historical POS-GALAXY Records</h2>
           </div>
           <p className="text-xs text-slate-600">
             Paste exported legacy sales JSON below. Records lacking explicit Admin 1 or Admin 2 ownership are preserved as{' '}

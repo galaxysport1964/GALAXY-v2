@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { query, queryOne } from './db.ts';
+import { db } from './db.ts';
 
 export type RoleCode = 'ADMIN_1' | 'ADMIN_2' | 'CASHIER';
 export type OwnerId = 'ADMIN_1' | 'ADMIN_2';
@@ -36,7 +36,7 @@ function getSessionSecret(): string {
   }
   if (!warnedMissingSecret && process.env['NODE_ENV'] === 'production') {
     warnedMissingSecret = true;
-    console.warn('[GALAXY INN] SESSION_SECRET is not set. Using an in-memory secret; sessions will reset on restart.');
+    console.warn('[POS-GALAXY] SESSION_SECRET is not set. Using an in-memory secret; sessions will reset on restart.');
   }
   return EPHEMERAL_FALLBACK_SECRET;
 }
@@ -105,12 +105,13 @@ export function verifySessionToken(token: string): { uid: number; role: RoleCode
   }
 }
 
-export async function getAuthUserById(userId: number): Promise<AuthUser | null> {
-  const row = await queryOne(
-    `SELECT id, username, email, full_name, role_code, owner_scope, is_active, password_version
-     FROM profiles WHERE id = $1`,
-    [userId]
-  );
+export function getAuthUserById(userId: number): AuthUser | null {
+  const row = db
+    .prepare(
+      `SELECT id, username, email, full_name, role_code, owner_scope, is_active, password_version
+       FROM profiles WHERE id = ?`
+    )
+    .get(userId);
   if (!row || Number(row['is_active']) !== 1) return null;
   return {
     id: Number(row['id']),
@@ -124,51 +125,50 @@ export async function getAuthUserById(userId: number): Promise<AuthUser | null> 
 }
 
 export function requireAuth(req: AuthRequest, res: Response, next: NextFunction): void {
-  void (async () => {
-    const header = req.headers.authorization;
-    if (!header || !header.startsWith('Bearer ')) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
-    }
-    const token = header.slice('Bearer '.length).trim();
-    const decoded = verifySessionToken(token);
-    if (!decoded) {
-      res.status(401).json({ error: 'Session expired or invalid. Please log in again.' });
-      return;
-    }
-    const user = await getAuthUserById(decoded.uid);
-    if (!user) {
-      res.status(401).json({ error: 'Account is disabled or not found.' });
-      return;
-    }
-    if (decoded.pv !== (user.passwordVersion ?? 1)) {
-      res.status(401).json({ error: 'Session invalidated after account security update. Please log in again.' });
-      return;
-    }
-    req.user = user;
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  const token = header.slice('Bearer '.length).trim();
+  const decoded = verifySessionToken(token);
+  if (!decoded) {
+    res.status(401).json({ error: 'Session expired or invalid. Please log in again.' });
+    return;
+  }
+  const user = getAuthUserById(decoded.uid);
+  if (!user) {
+    res.status(401).json({ error: 'Account is disabled or not found.' });
+    return;
+  }
+  if (decoded.pv !== (user.passwordVersion ?? 1)) {
+    res.status(401).json({ error: 'Session invalidated after account security update. Please log in again.' });
+    return;
+  }
+  req.user = user;
 
-    const deviceHeader = req.headers['x-device-token'];
-    if (typeof deviceHeader === 'string' && deviceHeader.trim().length > 0) {
-      const tokenHash = hashDeviceToken(deviceHeader.trim());
-      const devRow = await queryOne(
-        `SELECT id, status FROM device_authorisations WHERE device_token_hash = $1`,
-        [tokenHash]
+  const deviceHeader = req.headers['x-device-token'];
+  if (typeof deviceHeader === 'string' && deviceHeader.trim().length > 0) {
+    const tokenHash = hashDeviceToken(deviceHeader.trim());
+    const devRow = db
+      .prepare(`SELECT id, status FROM device_authorisations WHERE device_token_hash = ?`)
+      .get(tokenHash);
+    if (devRow && String(devRow['status']) === 'APPROVED') {
+      req.deviceId = Number(devRow['id']);
+      db.prepare(`UPDATE device_authorisations SET last_seen_at = datetime('now') WHERE id = ?`).run(
+        req.deviceId
       );
-      if (devRow && String(devRow['status']) === 'APPROVED') {
-        req.deviceId = Number(devRow['id']);
-        await query(`UPDATE device_authorisations SET last_seen_at = NOW() WHERE id = $1`, [req.deviceId]);
-      } else if (devRow && String(devRow['status']) === 'REVOKED' && user.roleCode === 'CASHIER') {
-        res.status(403).json({ error: 'This device has been revoked by an administrator.' });
-        return;
-      } else {
-        req.deviceId = null;
-      }
+    } else if (devRow && String(devRow['status']) === 'REVOKED' && user.roleCode === 'CASHIER') {
+      res.status(403).json({ error: 'This device has been revoked by an administrator.' });
+      return;
     } else {
       req.deviceId = null;
     }
+  } else {
+    req.deviceId = null;
+  }
 
-    next();
-  })().catch(next);
+  next();
 }
 
 export function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): void {
@@ -184,30 +184,27 @@ export function requireAdmin(req: AuthRequest, res: Response, next: NextFunction
 }
 
 export function requireApprovedCashierDevice(req: AuthRequest, res: Response, next: NextFunction): void {
-  void (async () => {
-    if (!req.user) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
-    }
-    if (req.user.roleCode === 'ADMIN_1' || req.user.roleCode === 'ADMIN_2') {
-      next();
-      return;
-    }
-    const deviceHeader = req.headers['x-device-token'];
-    if (typeof deviceHeader !== 'string' || !deviceHeader.trim()) {
-      res.status(403).json({ error: 'Device authorisation required for cashier terminal operations.' });
-      return;
-    }
-    const tokenHash = hashDeviceToken(deviceHeader.trim());
-    const devRow = await queryOne(
-      `SELECT id, status FROM device_authorisations WHERE device_token_hash = $1`,
-      [tokenHash]
-    );
-    if (!devRow || String(devRow['status']) !== 'APPROVED') {
-      res.status(403).json({ error: 'This terminal must be approved by an administrator before processing sales.' });
-      return;
-    }
-    req.deviceId = Number(devRow['id']);
+  if (!req.user) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  if (req.user.roleCode === 'ADMIN_1' || req.user.roleCode === 'ADMIN_2') {
     next();
-  })().catch(next);
+    return;
+  }
+  const deviceHeader = req.headers['x-device-token'];
+  if (typeof deviceHeader !== 'string' || !deviceHeader.trim()) {
+    res.status(403).json({ error: 'Device authorisation required for cashier terminal operations.' });
+    return;
+  }
+  const tokenHash = hashDeviceToken(deviceHeader.trim());
+  const devRow = db
+    .prepare(`SELECT id, status FROM device_authorisations WHERE device_token_hash = ?`)
+    .get(tokenHash);
+  if (!devRow || String(devRow['status']) !== 'APPROVED') {
+    res.status(403).json({ error: 'This terminal must be approved by an administrator before processing sales.' });
+    return;
+  }
+  req.deviceId = Number(devRow['id']);
+  next();
 }

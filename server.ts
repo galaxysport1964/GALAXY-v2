@@ -3,28 +3,56 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
-import { createApiApp } from './server/app.ts';
-import { ensureDatabaseReady, isDatabaseConfigured } from './server/db.ts';
+import { dataDir, initSchema, syncAdminsFromEnv } from './server/db.ts';
 import { hashPassword, verifyPassword } from './server/auth.ts';
+import { authRouter } from './server/routes/authRoutes.ts';
+import { inventoryRouter } from './server/routes/inventoryRoutes.ts';
+import { posRouter } from './server/routes/posRoutes.ts';
+import { financeRouter } from './server/routes/financeRoutes.ts';
+import { adminRouter } from './server/routes/adminRoutes.ts';
+import { waiterRouter } from './server/routes/waiterRoutes.ts';
 
 async function startServer() {
-  if (isDatabaseConfigured()) {
-    try {
-      await ensureDatabaseReady(hashPassword, verifyPassword);
-      console.log('[GALAXY INN] PostgreSQL schema ready.');
-    } catch (err) {
-      console.error(
-        '[GALAXY INN] PostgreSQL startup check failed (server will retry lazily on API requests):',
-        err instanceof Error ? err.message : err
-      );
-    }
-  } else {
-    console.warn(
-      '[GALAXY INN] DATABASE_URL is not set. API routes will return 503 until a PostgreSQL connection string is configured.'
-    );
-  }
+  initSchema();
+  syncAdminsFromEnv(hashPassword, verifyPassword);
 
-  const app = createApiApp();
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '5mb' }));
+
+  // Serve uploaded product drink images safely
+  app.get('/api/uploads/products/:filename', (req, res) => {
+    const filename = req.params['filename'] ?? '';
+    if (!/^[a-zA-Z0-9._-]+$/.test(filename)) {
+      res.status(400).json({ error: 'Invalid filename.' });
+      return;
+    }
+    const filePath = path.join(dataDir, 'uploads', 'products', filename);
+    if (!fs.existsSync(filePath)) {
+      res.status(404).json({ error: 'Image not found.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.sendFile(filePath);
+  });
+
+  // Health endpoint
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, service: 'pos-galaxy' });
+  });
+
+  // API Routes
+  app.use('/api/auth', authRouter);
+  app.use('/api/inventory', inventoryRouter);
+  app.use('/api/pos', posRouter);
+  app.use('/api/finance', financeRouter);
+  app.use('/api/admin', adminRouter);
+  app.use('/api/waiters', waiterRouter);
+
+  // Unknown API routes return JSON 404
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
 
   const isProd = process.env['NODE_ENV'] === 'production';
   if (!isProd) {
@@ -48,11 +76,11 @@ async function startServer() {
 
   const port = Number(process.env['PORT'] ?? 3000);
   app.listen(port, '0.0.0.0', () => {
-    console.log(`GALAXY INN server listening on http://0.0.0.0:${port}`);
+    console.log(`POS-GALAXY server listening on http://0.0.0.0:${port}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start GALAXY INN server:', err);
+  console.error('Failed to start POS-GALAXY server:', err);
   process.exit(1);
 });

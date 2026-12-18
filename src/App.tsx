@@ -41,7 +41,7 @@ type NavSection =
 
 export default function App() {
   const [bootLoading, setBootLoading] = useState(true);
-  const [businessName, setBusinessName] = useState('GALAXY INN');
+  const [businessName, setBusinessName] = useState('POS-GALAXY');
   const [device, setDevice] = useState<DeviceInfo>({
     status: 'UNREGISTERED',
     deviceId: null,
@@ -69,7 +69,7 @@ export default function App() {
         businessName: string;
         device: DeviceInfo;
       }>('/api/auth/bootstrap-status');
-      setBusinessName(res.businessName || 'GALAXY INN');
+      setBusinessName(res.businessName || 'POS-GALAXY');
       setDevice(res.device);
     } finally {
       setBootLoading(false);
@@ -114,7 +114,7 @@ export default function App() {
   if (bootLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F6F7F9]">
-        <div className="text-sm font-semibold text-slate-600">Loading GALAXY INN...</div>
+        <div className="text-sm font-semibold text-slate-600">Loading POS-GALAXY...</div>
       </div>
     );
   }

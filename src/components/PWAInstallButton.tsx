@@ -37,7 +37,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
             <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-base font-bold text-slate-900">Install GALAXY INN on iOS</h3>
+                <h3 className="text-base font-bold text-slate-900">Install POS-GALAXY on iOS</h3>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
@@ -50,7 +50,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
               <ol className="mt-3 space-y-2 text-sm text-slate-600">
                 <li>1. Tap the <strong>Share</strong> icon in your Safari toolbar.</li>
                 <li>2. Scroll down and select <strong>Add to Home Screen</strong>.</li>
-                <li>3. Tap <strong>Add</strong> to launch GALAXY INN like a native POS terminal.</li>
+                <li>3. Tap <strong>Add</strong> to launch POS-GALAXY like a native POS terminal.</li>
               </ol>
               <button
                 type="button"

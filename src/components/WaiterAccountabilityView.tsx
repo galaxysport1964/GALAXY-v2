@@ -2712,7 +2712,7 @@ export const WaiterAccountabilityView: React.FC<WaiterAccountabilityViewProps> =
               </h2>
             </div>
             <p className="text-xs text-slate-500">
-              Waiters are registered employee records for drink accountability and do NOT receive GALAXY INN login credentials.
+              Waiters are registered employee records for drink accountability and do NOT receive POS-GALAXY login credentials.
             </p>
             <div>
               <label className="block text-xs font-semibold text-slate-700">Full Name</label>

@@ -1,0 +1,6 @@
+{
+  "name": "POS-GALAXY",
+  "description": "Multi-administrator liquor Point of Sale, bottle & shot inventory tracking, and financial management system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

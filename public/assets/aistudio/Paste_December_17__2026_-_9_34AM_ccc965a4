@@ -1,0 +1,1158 @@
+# MASTER DEVELOPMENT PROMPT
+## POS-GALAXY — Multi-Admin Liquor Point of Sale, Inventory & Financial Management System
+
+### 1. PROJECT OVERVIEW
+
+You are a senior full-stack software engineer, database architect, UI/UX designer and cybersecurity specialist.
+
+Your task is to upgrade an existing software project called **POS-GALAXY** into a professional, secure, mobile-first, multi-administrator Point of Sale (POS), Inventory Management and Financial Reporting System.
+
+Repository:
+https://github.com/grimr3896/POS-GALAXY
+
+This is an existing application. You are NOT being asked to create an entirely unrelated POS system from scratch.
+
+Your primary responsibility is to study the existing codebase, understand its architecture and preserve its existing functionality while substantially improving its architecture and introducing new features.
+
+The upgraded system will serve a liquor business operated by two independent administrators who share a cashier.
+
+The system must support:
+
+- Two independent administrators.
+- One or more cashiers.
+- Two separately managed inventories.
+- One combined cashier POS interface.
+- Automatic sales attribution to the correct administrator.
+- Independent financial records.
+- Shared financial visibility between administrators.
+- Liquor bottle and individual drink tracking.
+- Centralised database synchronisation.
+- Secure authentication and permissions.
+- Mobile, tablet and desktop compatibility.
+
+The final product must be reliable enough for real commercial use.
+
+---
+
+# 2. FIRST TASK: AUDIT THE EXISTING APPLICATION
+
+Before writing or modifying code, inspect the entire repository.
+
+Study:
+
+- Project architecture.
+- Existing frontend components.
+- Existing backend and API implementation.
+- Database implementation, if any.
+- Authentication system.
+- User roles and permissions.
+- POS interface.
+- Inventory management.
+- Product management.
+- Sales processing.
+- Transaction history.
+- Reports and analytics.
+- Expenses.
+- Cash-up functionality.
+- Employee management.
+- Suspended transactions.
+- Discounts.
+- Receipts.
+- Bottle and drum sales.
+- Settings.
+- Mobile responsiveness.
+
+Identify existing features, incomplete features, bugs, security vulnerabilities and architectural limitations.
+
+Create an internal implementation plan based on the existing code.
+
+IMPORTANT:
+
+Do not replace existing functionality simply because a different implementation is easier.
+
+Preserve working functionality and improve it where necessary.
+
+Do not delete existing modules without establishing whether they are still needed.
+
+Do not introduce duplicate functionality.
+
+Do not use mock data as a substitute for actual database operations.
+
+Do not claim a feature is implemented until it has been tested.
+
+---
+
+# 3. EXISTING FUNCTIONALITY THAT MUST BE PRESERVED
+
+The upgraded application must retain and improve the following capabilities.
+
+### A. Point of Sale
+
+Preserve:
+
+- Product browsing.
+- Product search.
+- Category filtering.
+- Adding products to a cart.
+- Removing products from a cart.
+- Changing quantities.
+- Automatic subtotal calculation.
+- Discounts.
+- Tax calculations where configured.
+- Payment processing.
+- Cash payments.
+- M-Pesa payments.
+- Amount received.
+- Change calculation.
+- Transaction completion.
+- Receipt generation.
+- Transaction history.
+
+The cashier must be able to process transactions quickly without unnecessary navigation.
+
+### B. Suspended Transactions
+
+Preserve the ability to:
+
+- Suspend an unfinished order.
+- Save the order.
+- Retrieve suspended orders.
+- Resume an order.
+- Modify its contents.
+- Complete payment.
+
+Suspended transactions must remain available across authorised devices where practical.
+
+### C. Inventory Management
+
+Preserve and improve:
+
+- Adding products.
+- Editing products.
+- Removing or archiving products.
+- Updating quantities.
+- Recording purchases.
+- Recording stock adjustments.
+- Monitoring stock levels.
+- Low-stock notifications.
+- Product categorisation.
+- Purchase prices.
+- Selling prices.
+- Stock valuation.
+
+### D. Sales and Financial Reports
+
+Preserve:
+
+- Daily sales.
+- Weekly sales.
+- Monthly sales.
+- Custom date-range reports.
+- Sales summaries.
+- Profit calculations.
+- Transaction history.
+- Product performance.
+- CSV exports.
+- Financial summaries.
+
+### E. Expenses
+
+Preserve the expense management module.
+
+Allow authorised administrators to:
+
+- Record expenses.
+- Categorise expenses.
+- Add descriptions.
+- Record amounts.
+- Set transaction dates.
+- Review expense history.
+- Edit or reverse incorrect entries with an audit trail.
+
+### F. Cash-Up
+
+Preserve the cash-up functionality.
+
+Allow authorised users to:
+
+- Record opening cash.
+- Calculate expected closing cash.
+- Record actual cash.
+- Record M-Pesa collections.
+- Identify differences.
+- Generate cash-up reports.
+- Review previous cash-ups.
+
+### G. Employee Management
+
+Preserve employee management while introducing the new role and permission structure.
+
+### H. Existing Liquor Sales Functionality
+
+Preserve bottle and drum sales functionality where present.
+
+Improve it to support more detailed liquor inventory tracking.
+
+---
+
+# 4. NEW SYSTEM ARCHITECTURE: THREE ACCOUNT TYPES
+
+The system must have three primary account categories.
+
+1. ADMIN 1
+2. ADMIN 2
+3. CASHIER
+
+Each user must have an individual login.
+
+Do not use a shared administrator password.
+
+Use secure authentication with individual credentials.
+
+Administrators must be able to manage their own accounts and authorised employees according to their permissions.
+
+## ADMIN 1
+
+Admin 1 must have:
+
+- Independent login.
+- Personal dashboard.
+- Independent inventory.
+- Product management.
+- Stock loading.
+- Purchase recording.
+- Selling price management.
+- Expense management.
+- Sales reports.
+- Profit reports.
+- Stock reports.
+- Transaction history.
+- Low-stock alerts.
+- Access to the shared financial overview.
+- Visibility into Admin 2's financial performance.
+
+Admin 1 must not be able to accidentally modify Admin 2's inventory or financial records.
+
+## ADMIN 2
+
+Admin 2 must have the same capabilities as Admin 1.
+
+However, Admin 2 must have a completely separate inventory and financial account.
+
+Admin 2 must also have access to the shared financial overview.
+
+Neither administrator should automatically have permission to modify the other's products, expenses or stock.
+
+## CASHIER
+
+The cashier must have a dedicated login and a simplified POS interface.
+
+The cashier must be able to:
+
+- View available products from both inventories.
+- Search for products.
+- Filter products by category.
+- See product names and selling prices.
+- Identify whether a product belongs to Admin 1 or Admin 2.
+- Add products from either inventory to one cart.
+- Process combined transactions.
+- Receive cash and M-Pesa payments.
+- Generate receipts.
+- Suspend orders.
+- Resume orders.
+- View permitted transaction history.
+- Perform authorised cash-up operations.
+
+The cashier must NOT be able to:
+
+- Load inventory.
+- Change product ownership.
+- Change purchase prices.
+- Modify administrator financial records.
+- View confidential profit margins.
+- View administrator passwords.
+- Access administrator account settings.
+- Change administrator permissions.
+
+The cashier's permissions must be enforced by the backend, not merely by hiding interface elements.
+
+---
+
+# 5. CRITICAL FEATURE: TWO SEPARATE INVENTORIES
+
+This is one of the most important requirements.
+
+The system must maintain two completely separate inventories.
+
+### Admin 1 Inventory
+
+When Admin 1 logs in and opens Inventory, they must see their own inventory management interface.
+
+They can:
+
+- Add drinks.
+- Edit drinks.
+- Record purchases.
+- Load new stock.
+- Update selling prices.
+- Record stock adjustments.
+- Monitor available quantities.
+- View stock valuation.
+- Monitor low-stock products.
+
+Every product created by Admin 1 must automatically receive the ownership identifier:
+
+ADMIN 1
+
+### Admin 2 Inventory
+
+Admin 2 must have an equivalent but separate inventory.
+
+Every product created by Admin 2 must automatically receive the ownership identifier:
+
+ADMIN 2
+
+The owner must be assigned automatically based on the authenticated administrator.
+
+Never allow the cashier to assign or modify product ownership.
+
+### Example Inventory
+
+| Product | Owner | Quantity | Selling Price |
+|---|---|---:|---:|
+| Jameson 750ml | Admin 1 | 12 | 4,000 |
+| Guinness | Admin 1 | 24 | 300 |
+| Smirnoff Vodka | Admin 2 | 10 | 2,500 |
+| Heineken | Admin 2 | 30 | 350 |
+
+These are illustrative values.
+
+Each administrator controls their own purchase prices, selling prices and stock.
+
+### Inventory Isolation
+
+Admin 1 must only manage Admin 1's inventory.
+
+Admin 2 must only manage Admin 2's inventory.
+
+The cashier must see the combined availability of both inventories without being able to edit either.
+
+The application must prevent one administrator's stock operations from affecting the other administrator's records.
+
+---
+
+# 6. CRITICAL FEATURE: ONE COMBINED CASHIER POS
+
+Do not create two separate POS screens.
+
+The cashier must use ONE combined POS interface.
+
+The interface must display available products from both administrators.
+
+Each product must have a visible ownership label:
+
+- ADMIN 1
+- ADMIN 2
+
+The system must automatically identify the product owner during checkout.
+
+The cashier must not manually select the administrator.
+
+### Example Cashier Screen
+
+| Product | Owner | Price | Available |
+|---|---|---:|---:|
+| Jameson 750ml | Admin 1 | KSh 4,000 | 12 |
+| Guinness | Admin 1 | KSh 300 | 24 |
+| Smirnoff Vodka | Admin 2 | KSh 2,500 | 10 |
+| Heineken | Admin 2 | KSh 350 | 30 |
+
+### Example Transaction
+
+A customer purchases:
+
+| Product | Quantity | Price | Total | Owner |
+|---|---:|---:|---:|---|
+| Guinness | 2 | 300 | 600 | Admin 1 |
+| Heineken | 3 | 350 | 1,050 | Admin 2 |
+| Jameson Shot | 2 | 250 | 500 | Admin 1 |
+
+Total customer payment:
+
+KSh 2,150.
+
+The cashier processes one transaction and receives one payment.
+
+The system internally allocates:
+
+- Admin 1: KSh 1,100.
+- Admin 2: KSh 1,050.
+
+Both administrators' sales records update automatically.
+
+The system must also deduct the correct quantities from the respective inventories.
+
+### Transaction Ownership
+
+Every transaction item must retain the administrator ID responsible for that item.
+
+Do not rely exclusively on the current product ownership when calculating historical transactions.
+
+Store the ownership information as a permanent snapshot when the transaction is completed.
+
+Changing a product's ownership later must never rewrite historical sales.
+
+### Transaction Integrity
+
+Checkout must be atomic.
+
+If a transaction fails during processing, the system must not:
+
+- Record a payment without recording the sale.
+- Deduct stock without recording the transaction.
+- Credit the wrong administrator.
+- Deduct the same stock twice.
+
+Implement appropriate database transactions and safeguards against duplicate submissions.
+
+---
+
+# 7. ADMINISTRATOR DASHBOARDS
+
+Each administrator must have an independent dashboard.
+
+## ADMIN 1 DASHBOARD
+
+Display:
+
+- Today's sales.
+- Weekly sales.
+- Monthly sales.
+- Total sales.
+- Cost of goods sold.
+- Gross profit.
+- Expenses.
+- Net earnings.
+- Number of transactions.
+- Best-selling products.
+- Slow-moving products.
+- Inventory value.
+- Low-stock alerts.
+- Recent transactions.
+- Sales trends.
+
+All figures must be calculated from Admin 1's records.
+
+## ADMIN 2 DASHBOARD
+
+Provide the same functionality using Admin 2's records.
+
+## SHARED FINANCIAL OVERVIEW
+
+Both administrators must have access to a shared financial comparison dashboard.
+
+This dashboard must show both administrators' financial performance.
+
+Example:
+
+| Financial Metric | Admin 1 | Admin 2 | Combined |
+|---|---:|---:|---:|
+| Sales | Calculated | Calculated | Calculated |
+| Cost of Goods Sold | Calculated | Calculated | Calculated |
+| Gross Profit | Calculated | Calculated | Calculated |
+| Expenses | Calculated | Calculated | Calculated |
+| Net Earnings | Calculated | Calculated | Calculated |
+
+Include:
+
+- Daily comparisons.
+- Weekly comparisons.
+- Monthly comparisons.
+- Custom date ranges.
+- Sales charts.
+- Profit charts.
+- Expense comparisons.
+- Individual performance summaries.
+- Combined business performance.
+
+Both administrators must see the same shared financial information.
+
+However, the shared dashboard must not grant either administrator permission to modify the other's financial records.
+
+### Financial Definitions
+
+Use consistent financial calculations.
+
+Sales Revenue = Total value of completed sales.
+
+Cost of Goods Sold = Cost attributable to products actually sold.
+
+Gross Profit = Sales Revenue − Cost of Goods Sold.
+
+Net Earnings = Gross Profit − Allocated Expenses.
+
+Do not confuse sales revenue with profit.
+
+Refunds, voids, discounts and reversals must be accounted for correctly.
+
+---
+
+# 8. LIQUOR-SPECIFIC INVENTORY MANAGEMENT
+
+Improve the existing inventory system to handle liquor sales accurately.
+
+The application must support:
+
+- Whole bottles.
+- Individual shots.
+- Different bottle sizes.
+- Opened bottles.
+- Sealed bottles.
+- Partial bottle consumption.
+- Stock adjustments.
+- Bottle purchases.
+- Bottle-level sales.
+- Low-stock notifications.
+
+### Bottle Sizes
+
+Support at least:
+
+- 750ml.
+- 1 litre.
+- Other configurable bottle sizes.
+
+### Example: Bottle Tracking
+
+Admin 1 loads:
+
+- Three Jameson 750ml bottles.
+
+The system records:
+
+- Three sealed bottles.
+- Total stock: 2,250ml.
+
+When one bottle is opened, the system changes its status to OPENED.
+
+If a customer purchases a 30ml shot:
+
+- Deduct 30ml.
+- Record the shot sale.
+- Update the opened bottle's remaining volume.
+
+For example:
+
+750ml − 30ml = 720ml remaining.
+
+After ten shots:
+
+750ml − 300ml = 450ml remaining.
+
+The system must track:
+
+- Total sealed bottles.
+- Number of opened bottles.
+- Remaining volume.
+- Shots sold.
+- Expected remaining volume.
+- Actual stock adjustments.
+
+Do not allow an opened bottle to be sold as a sealed bottle.
+
+When a bottle is completely consumed, mark it as EMPTY or CLOSED.
+
+### Shot Configuration
+
+Allow administrators to configure serving sizes.
+
+Examples:
+
+- 25ml.
+- 30ml.
+- 45ml.
+- 60ml.
+
+The system must calculate the corresponding stock deduction automatically.
+
+Different products may have different serving configurations.
+
+### Stock Reconciliation
+
+Allow authorised users to compare expected stock with physically counted stock.
+
+Record:
+
+- Expected stock.
+- Actual stock.
+- Difference.
+- Reason for adjustment.
+- User responsible.
+- Date and time.
+
+Never silently alter inventory quantities.
+
+---
+
+# 9. DATABASE AND BACKEND ARCHITECTURE
+
+The current application must be evaluated for migration away from browser-only localStorage storage.
+
+The upgraded system must use a centralised database.
+
+Preferred technology:
+
+- Frontend: Next.js.
+- Language: TypeScript.
+- Database: Supabase PostgreSQL.
+- Authentication: Supabase Auth.
+- Backend security: Supabase Row Level Security.
+- Real-time updates: Supabase Realtime where appropriate.
+- Hosting: Vercel.
+- Version control: GitHub.
+
+Avoid maintaining two competing backend systems.
+
+If the existing Firebase implementation is incomplete or unused, standardise the application on Supabase rather than mixing Firebase and Supabase unnecessarily.
+
+### Required Database Entities
+
+Design a properly relational database.
+
+At minimum, include:
+
+1. profiles
+2. roles
+3. products
+4. inventories
+5. stock_batches
+6. bottles
+7. stock_movements
+8. sales
+9. sale_items
+10. payments
+11. expenses
+12. cashups
+13. suspended_orders
+14. suspended_order_items
+15. categories
+16. customers (optional)
+17. audit_logs
+18. device_authorisations
+19. business_settings
+
+### Important Database Relationships
+
+Every product must have an owner ID.
+
+Every inventory movement must reference the relevant administrator.
+
+Every completed sale must contain individual sale items.
+
+Every sale item must preserve:
+
+- Product ID.
+- Product name snapshot.
+- Product owner ID snapshot.
+- Quantity.
+- Unit selling price.
+- Unit purchase cost snapshot.
+- Line total.
+- Cost of goods sold.
+- Discount allocation.
+- Tax allocation, where applicable.
+
+Every expense must be attributed to the correct administrator or an explicitly configured shared expense category.
+
+Every payment must be associated with the relevant completed transaction.
+
+### Database Security
+
+Implement Row Level Security.
+
+Administrators must only modify their own records.
+
+Administrators may read the other administrator's permitted financial summaries through controlled database views or secure server-side functions.
+
+Cashiers may access the combined product catalogue and execute permitted sales operations.
+
+Cashiers must not have unrestricted access to financial records or purchase costs.
+
+Never expose service-role keys or privileged credentials in frontend code.
+
+Never rely on client-side role checks as the primary security mechanism.
+
+Implement secure server-side validation for sensitive operations.
+
+---
+
+# 10. AUTHENTICATION AND DEVICE AUTHORISATION
+
+Implement individual account authentication.
+
+Required accounts:
+
+- Admin 1.
+- Admin 2.
+- Cashier.
+
+Support:
+
+- Secure login.
+- Password hashing through the authentication provider.
+- Password reset.
+- Session management.
+- Logout.
+- Role-based access.
+- Session expiration.
+- Protected routes.
+
+Also preserve the concept of authorised devices.
+
+Only approved devices should be able to access the business application.
+
+Device authorisation must be separate from employee login.
+
+A device should first be authorised by an administrator before employees can use it.
+
+Do not confuse device authorisation with employee identity.
+
+Record authorised devices and allow administrators to revoke device access.
+
+Do not rely on a browser fingerprint alone as a strong security mechanism. Use a secure device-registration and approval process.
+
+---
+
+# 11. MOBILE-FIRST USER INTERFACE
+
+The application must be redesigned to work exceptionally well on:
+
+- Android phones.
+- iPhones.
+- Tablets.
+- Laptops.
+- Desktop computers.
+
+Do not simply shrink the desktop interface to fit a phone.
+
+Design mobile-first.
+
+### Cashier Interface
+
+Prioritise:
+
+- Large touch-friendly product buttons.
+- Fast product search.
+- Clear product ownership labels.
+- Simple cart management.
+- Prominent checkout button.
+- Easy payment selection.
+- Readable receipts.
+- Minimal navigation.
+- Fast transaction processing.
+
+### Administrator Interface
+
+Prioritise:
+
+- Mobile-friendly dashboards.
+- Responsive financial charts.
+- Inventory tables that adapt to smaller screens.
+- Easy product creation.
+- Stock-loading forms.
+- Expense recording.
+- Sales reports.
+- Notifications.
+
+### Progressive Web App
+
+Where practical, make the application installable as a PWA.
+
+Support:
+
+- Home-screen installation.
+- Appropriate mobile icons.
+- Responsive layouts.
+- Fast loading.
+- Secure session persistence.
+
+If offline support is introduced, implement a safe transaction queue and synchronisation mechanism.
+
+Never silently accept a sale that cannot be safely synchronised.
+
+Prevent duplicate transactions when connectivity returns.
+
+---
+
+# 12. REPORTS AND ANALYTICS
+
+Improve reporting to support both administrators independently and the business collectively.
+
+Reports must include:
+
+### Sales Reports
+- Sales by date.
+- Sales by product.
+- Sales by category.
+- Sales by administrator.
+- Sales by cashier.
+- Sales by payment method.
+
+### Inventory Reports
+- Current stock.
+- Stock movement.
+- Purchases.
+- Stock adjustments.
+- Opened bottles.
+- Sealed bottles.
+- Remaining liquor volume.
+- Low-stock products.
+- Stock valuation.
+
+### Financial Reports
+- Revenue.
+- Cost of goods sold.
+- Gross profit.
+- Expenses.
+- Net earnings.
+- Individual administrator performance.
+- Combined business performance.
+
+### Cashier Reports
+- Transactions processed.
+- Cash collected.
+- M-Pesa collected.
+- Voided transactions.
+- Refunds.
+- Cash-up differences.
+
+Allow reports to be filtered by date, administrator, product, category and cashier, subject to permissions.
+
+Allow CSV exports.
+
+---
+
+# 13. AUDIT LOGGING
+
+Introduce a complete audit trail for important activities.
+
+Record:
+
+- Login attempts.
+- Successful logins.
+- Product creation.
+- Product edits.
+- Stock loading.
+- Stock adjustments.
+- Sales.
+- Refunds.
+- Voids.
+- Expenses.
+- Cash-ups.
+- Permission changes.
+- Device approvals.
+- Device revocations.
+
+Each audit record should include:
+
+- User ID.
+- Action.
+- Relevant record ID.
+- Previous value where appropriate.
+- New value where appropriate.
+- Date and time.
+
+Do not allow ordinary users to edit or delete audit logs.
+
+---
+
+# 14. DESIGN AND USER EXPERIENCE
+
+The application must look and feel like a professional commercial POS product.
+
+Maintain a clean, modern and polished interface.
+
+Use a consistent design system.
+
+The interface should include:
+
+- Clear navigation.
+- Consistent typography.
+- Appropriate spacing.
+- Readable tables.
+- Modern dashboard cards.
+- Responsive charts.
+- Clear status indicators.
+- Confirmation dialogs for sensitive actions.
+- Helpful empty states.
+- Loading indicators.
+- Error messages.
+- Success notifications.
+
+Avoid unnecessary visual clutter.
+
+Prioritise speed, clarity and usability over decorative animations.
+
+The cashier interface should be particularly fast and simple.
+
+---
+
+# 15. DATA MIGRATION AND BACKWARD COMPATIBILITY
+
+This is an existing application.
+
+Do not destroy existing data or functionality during redevelopment.
+
+Before changing the database:
+
+1. Identify the current storage mechanism.
+2. Identify existing records.
+3. Design a migration strategy.
+4. Back up available data.
+5. Map existing records to the new schema.
+6. Preserve transaction history.
+7. Validate migrated records.
+8. Verify calculations after migration.
+
+Existing transactions without administrator ownership must be handled explicitly.
+
+Do not arbitrarily assign historical transactions to Admin 1 or Admin 2.
+
+Where ownership cannot be established, retain them as LEGACY or UNALLOCATED records until an authorised administrator resolves them.
+
+Do not silently discard existing records.
+
+---
+
+# 16. TESTING REQUIREMENTS
+
+Do not consider the application complete simply because it builds successfully.
+
+Perform functional, security, integration and usability testing.
+
+### Authentication Tests
+
+- Admin 1 can log in.
+- Admin 2 can log in.
+- Cashier can log in.
+- Incorrect credentials are rejected.
+- Protected pages cannot be accessed without permission.
+
+### Inventory Tests
+
+- Admin 1 can load stock.
+- Admin 2 can load stock.
+- Admin 1 cannot modify Admin 2's stock.
+- Admin 2 cannot modify Admin 1's stock.
+- Cashier can see both inventories.
+- Cashier cannot modify inventory ownership.
+
+### POS Tests
+
+- Cashier can sell Admin 1 products.
+- Cashier can sell Admin 2 products.
+- Cashier can sell products from both administrators in one transaction.
+- One receipt is generated.
+- Correct inventory is deducted.
+- Correct administrator receives the sale attribution.
+- Failed transactions do not corrupt inventory.
+- Duplicate submissions do not create duplicate sales.
+
+### Financial Tests
+
+- Admin 1 sees correct financial results.
+- Admin 2 sees correct financial results.
+- Both see the shared comparison dashboard.
+- Expenses are attributed correctly.
+- Profit calculations are accurate.
+- Refunds and voids are handled correctly.
+
+### Liquor Inventory Tests
+
+- Sealed bottles are tracked.
+- Opened bottles are tracked.
+- Shot sales deduct the correct volume.
+- Remaining volume is calculated accurately.
+- Stock reconciliation works.
+- Empty bottles are correctly closed.
+
+### Mobile Tests
+
+Test on different screen sizes.
+
+Verify that the POS is usable on a mobile phone without horizontal scrolling or difficult navigation.
+
+### Security Tests
+
+Test direct API access and database permissions.
+
+Attempt to access unauthorised records using different account types.
+
+Verify that security restrictions are enforced by the database and backend.
+
+---
+
+# 17. DEVELOPMENT RULES
+
+Follow these rules throughout implementation.
+
+1. Study the existing repository before modifying it.
+2. Preserve existing working functionality.
+3. Do not perform a blind rewrite.
+4. Do not replace real functionality with mock implementations.
+5. Do not hardcode passwords or secrets.
+6. Do not expose privileged API keys.
+7. Use database migrations for schema changes.
+8. Implement proper error handling.
+9. Validate all important inputs.
+10. Use database transactions for checkout and stock deduction.
+11. Enforce permissions server-side.
+12. Use reusable components.
+13. Maintain clean TypeScript types.
+14. Write tests for important business logic.
+15. Document setup and deployment.
+16. Do not claim completion without testing.
+17. Do not leave critical functionality as TODO placeholders.
+18. Do not remove existing modules without a documented reason.
+
+If a required feature cannot be implemented safely, explain the limitation rather than pretending it works.
+
+---
+
+# 18. IMPLEMENTATION PHASES
+
+Develop the application in controlled phases.
+
+### PHASE 1: Repository Audit and Architecture
+
+- Inspect the entire repository.
+- Document existing features.
+- Identify technical debt.
+- Design the upgraded architecture.
+- Design the database schema.
+- Prepare a migration strategy.
+
+Deliverable: Architecture and implementation plan.
+
+### PHASE 2: Backend and Database
+
+- Configure Supabase.
+- Create database tables.
+- Implement authentication.
+- Implement RLS policies.
+- Create server-side operations.
+- Implement audit logging.
+- Migrate existing data where possible.
+
+Deliverable: Secure centralised backend.
+
+### PHASE 3: Multi-Administrator System
+
+- Implement Admin 1.
+- Implement Admin 2.
+- Implement independent inventories.
+- Implement independent product management.
+- Implement separate expenses.
+- Implement separate financial records.
+
+Deliverable: Fully operational multi-admin architecture.
+
+### PHASE 4: Combined POS
+
+- Create combined product catalogue.
+- Display owner labels.
+- Implement shared cart.
+- Implement automatic ownership detection.
+- Implement transaction attribution.
+- Implement automatic stock deduction.
+- Preserve receipts and suspended orders.
+
+Deliverable: Combined cashier POS.
+
+### PHASE 5: Liquor Inventory
+
+- Implement bottle-level tracking.
+- Implement opened and sealed bottles.
+- Implement shot measurements.
+- Implement volume deduction.
+- Implement bottle reconciliation.
+
+Deliverable: Liquor-specific inventory management.
+
+### PHASE 6: Dashboards and Financial Reporting
+
+- Create Admin 1 dashboard.
+- Create Admin 2 dashboard.
+- Create shared financial overview.
+- Implement financial calculations.
+- Implement reports and exports.
+
+Deliverable: Individual and combined financial reporting.
+
+### PHASE 7: Mobile Redesign
+
+- Implement responsive layouts.
+- Optimise the cashier interface.
+- Optimise administrator dashboards.
+- Implement PWA functionality where appropriate.
+
+Deliverable: Mobile-first application.
+
+### PHASE 8: Testing and Deployment
+
+- Test all modules.
+- Test security.
+- Test financial calculations.
+- Test simultaneous transactions.
+- Test mobile devices.
+- Resolve bugs.
+- Prepare production deployment.
+
+Deliverable: Production-ready POS-GALAXY.
+
+---
+
+# 19. FINAL ACCEPTANCE CRITERIA
+
+The project is only complete when the following conditions are met:
+
+1. The original POS functionality remains available.
+2. The application has three distinct login experiences.
+3. Admin 1 has an independent inventory.
+4. Admin 2 has an independent inventory.
+5. Products are automatically labelled by their owner.
+6. The cashier has one combined POS screen.
+7. The cashier can sell products from both inventories in one transaction.
+8. Sales are automatically attributed to the correct administrator.
+9. Inventory is deducted from the correct administrator.
+10. Both administrators have separate financial dashboards.
+11. Both administrators can see each other's financial performance.
+12. Each administrator controls their own expenses and stock.
+13. Liquor bottles, opened bottles and shot sales are tracked.
+14. The application works on mobile devices.
+15. Authentication and database permissions are secure.
+16. Historical data is preserved or explicitly accounted for.
+17. Reports and calculations are tested.
+18. The application can be deployed and used in a real business environment.
+
+---
+
+# 20. FINAL INSTRUCTION
+
+Start by auditing the existing POS-GALAXY repository.
+
+Do not immediately start generating a replacement application.
+
+First understand what already exists, what works, what needs improvement and what must be added.
+
+Then produce a clear technical implementation plan.
+
+After the audit, proceed with the upgrade in phases.
+
+Preserve the existing application's useful functionality while transforming it into a secure, centralised, mobile-first multi-administrator liquor POS.
+
+The most important business rule is:
+
+**Two administrators. Two separate inventories. Two separate financial accounts. One combined cashier POS. Automatic sales attribution. Shared financial visibility.**
+
+The final system should feel like one unified business management platform while maintaining strict separation of ownership, inventory and financial accountability.
